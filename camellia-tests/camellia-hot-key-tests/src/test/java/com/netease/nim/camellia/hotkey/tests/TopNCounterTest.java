@@ -14,8 +14,8 @@ public class TopNCounterTest {
 
     @Test
     public void shouldCollectTopNByMaxQpsAndKeepActionAndSource() {
-        long oldTime = TimeCache.currentMillis;
         try {
+            TimeCache.enableManualModeForTest();
             TimeCache.currentMillis = 10000;
             HotKeyServerProperties properties = new HotKeyServerProperties();
             properties.setTopnCount(2);
@@ -37,20 +37,22 @@ public class TopNCounterTest {
             Assert.assertEquals("key-b", result.getTopN().get(0).getKey());
             Assert.assertEquals(KeyAction.QUERY, result.getTopN().get(0).getAction());
             Assert.assertEquals(30, result.getTopN().get(0).getTotal());
+            Assert.assertEquals(30, result.getTopN().get(0).getMaxQps());
             Assert.assertTrue(result.getTopN().get(0).getSourceSet().contains("source-b"));
 
             TopNStats second = result.getTopN().get(1);
             Assert.assertEquals("key-c", second.getKey());
             Assert.assertEquals(KeyAction.UPDATE, second.getAction());
+            Assert.assertEquals(20, second.getMaxQps());
         } finally {
-            TimeCache.currentMillis = oldTime;
+            TimeCache.disableManualModeForTest();
         }
     }
 
     @Test
     public void shouldAggregateSameKeyAcrossTinyCollectWindows() {
-        long oldTime = TimeCache.currentMillis;
         try {
+            TimeCache.enableManualModeForTest();
             TimeCache.currentMillis = 20000;
             HotKeyServerProperties properties = new HotKeyServerProperties();
             properties.setTopnCount(3);
@@ -71,10 +73,11 @@ public class TopNCounterTest {
             Assert.assertEquals(1, result.getTopN().size());
             Assert.assertEquals("key-a", result.getTopN().get(0).getKey());
             Assert.assertEquals(30, result.getTopN().get(0).getTotal());
+            Assert.assertEquals(20, result.getTopN().get(0).getMaxQps());
             Assert.assertTrue(result.getTopN().get(0).getSourceSet().contains("source-a"));
             Assert.assertTrue(result.getTopN().get(0).getSourceSet().contains("source-b"));
         } finally {
-            TimeCache.currentMillis = oldTime;
+            TimeCache.disableManualModeForTest();
         }
     }
 }
